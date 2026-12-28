@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="SkywiseWeather.MainPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:skia="clr-namespace:SkiaSharp.Views.Maui.Controls;assembly=SkiaSharp.Views.Maui.Controls"
+    BackgroundColor="#101A31">
+    <Grid>
+        <skia:SKCanvasView
+            x:Name="SkyCanvas"
+            HorizontalOptions="Fill"
+            VerticalOptions="Fill"
+            PaintSurface="OnSkyPaintSurface" />
+
+        <ScrollView>
+            <VerticalStackLayout
+                Padding="22,22,22,38"
+                Spacing="22"
+                MaximumWidthRequest="680"
+                HorizontalOptions="Center">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                    <VerticalStackLayout Spacing="1">
+                        <Label
+                            Text="SKYWISE"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            CharacterSpacing="3"
+                            TextColor="#E9F1FF" />
+                        <Label
+                            Text="Weather, made useful."
+                            FontSize="12"
+                            TextColor="#D0DBEE" />
+                    </VerticalStackLayout>
+                    <Button
+                        Grid.Column="1"
+                        Text="↻"
+                        FontSize="24"
+                        WidthRequest="46"
+                        HeightRequest="46"
+                        Padding="0"
+                        CornerRadius="23"
+                        BackgroundColor="#35FFFFFF"
+                        TextColor="White"
+                        Command="{Binding RefreshWeatherCommand}"
+                        IsEnabled="{Binding IsWeatherReady}"
+                        SemanticProperties.Description="Refresh weather forecast" />
+                    <Button
+                        Grid.Column="2"
+                        Text="⌖"
+                        FontSize="27"
+                        WidthRequest="52"
+                        HeightRequest="52"
+                        Padding="0"
+                        CornerRadius="26"
+                        BackgroundColor="#35FFFFFF"
+                        TextColor="White"
+                        Command="{Binding UseMyLocationCommand}"
+                        IsEnabled="{Binding CanUseLocation}"
+                        SemanticProperties.Description="Use my current location" />
+                </Grid>
+
+                <Border
+                    Padding="16,4"
+                    Background="{StaticResource GlassCardBrush}"
+                    Stroke="#55FFFFFF"
+                    StrokeThickness="1">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="20" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Label
+                            Text="⌕"
+                            FontSize="25"
+                            VerticalOptions="Center"
+                            TextColor="#E5EDFA" />
+                        <Entry
+                            x:Name="SearchEntry"
+                            Grid.Column="1"
+                            Text="{Binding SearchText, Mode=TwoWay}"
+                            TextChanged="OnSearchTextChanged"
+                            Completed="OnSearchCompleted"
+                            Placeholder="Search any city or place"
+                            PlaceholderColor="#D5DFEF"
+                            TextColor="White"
+                            FontSize="15"
+                            ReturnType="Search"
+                            ClearButtonVisibility="WhileEditing"
+                            BackgroundColor="Transparent"
+                            SemanticProperties.Description="Search for a place worldwide" />
+                        <ActivityIndicator
+                            Grid.Column="2"
+                            IsRunning="{Binding IsSearchLoading}"
+                            IsVisible="{Binding IsSearchLoading}"
+                            Color="White"
+                            VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
+                <VerticalStackLayout
+                    Spacing="4"
+                    IsVisible="{Binding SearchStatusVisible}">
+                    <Label
+                        Text="{Binding SearchStatusText}"
+                        FontSize="12"
+                        TextColor="#FFF1C2" />
+                </VerticalStackLayout>
+
+                <Border
+                    Padding="6"
+                    Background="{StaticResource GlassCardBrush}"
+                    Stroke="#55FFFFFF"
+                    StrokeThickness="1"
+                    IsVisible="{Binding HasSuggestions}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="20" />
+                    </Border.StrokeShape>
+                    <CollectionView
+                        ItemsSource="{Binding Suggestions}"
+                        SelectionMode="None"
+                        HeightRequest="260">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="12,10" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Label
+                                        Text="📍"
+                                        FontSize="18"
+                                        VerticalOptions="Center" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="1">
+                                        <Label
+                                            Text="{Binding Name}"
+                                            FontSize="15"
+                                            FontAttributes="Bold"
+                                            TextColor="White" />
+                                        <Label
+                                            Text="{Binding RegionLabel}"
+                                            FontSize="12"
+                                            TextColor="#DCE6F5" />
+                                    </VerticalStackLayout>
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.SelectPlaceCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    </Grid.GestureRecognizers>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Border>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                    <VerticalStackLayout Spacing="3">
+                        <Label
+                            Text="{Binding PlaceTitle}"
+                            FontSize="25"
+                            FontAttributes="Bold"
+                            TextColor="White"
+                            LineBreakMode="TailTruncation"
+                            SemanticProperties.HeadingLevel="Level1" />
+                        <Label
+                            Text="{Binding PlaceSubtitle}"
+                            FontSize="13"
+                            TextColor="#DCE6F5" />
+                    </VerticalStackLayout>
+                    <ActivityIndicator
+                        Grid.Column="1"
+                        IsRunning="{Binding IsLoading}"
+                        IsVisible="{Binding IsLoading}"
+                        Color="White"
+                        VerticalOptions="Center" />
+                </Grid>
+
+                <Border
+                    Padding="22"
+                    Background="{StaticResource GlassCardBrush}"
+                    Stroke="#55FFFFFF"
+                    StrokeThickness="1"
+                    IsVisible="{Binding IsWeatherReady}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="30" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="3">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label
+                                Text="{Binding LocalTimeText}"
+                                FontSize="13"
+                                TextColor="#E6EDF8" />
+                            <Label
+                                Grid.Column="1"
+                                Text="{Binding WeatherIcon}"
+                                FontSize="42"
+                                VerticalOptions="Start"
+                                SemanticProperties.Description="{Binding WeatherDescription}" />
+                        </Grid>
+                        <Label
+                            Text="{Binding TemperatureText}"
+                            FontSize="88"
+                            TextColor="White"
+                            CharacterSpacing="-3"
+                            SemanticProperties.Description="{Binding TemperatureAccessibilityText}" />
+                        <Label
+                            Text="{Binding WeatherDescription}"
+                            FontSize="21"
+                            FontAttributes="Bold"
+                            TextColor="White" />
+                        <Label
+                            Text="{Binding FeelsLikeText}"
+                            FontSize="14"
+                            TextColor="#E6EDF8" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    Padding="18"
+                    Background="{StaticResource GlassCardBrush}"
+                    Stroke="#55FFFFFF"
+                    StrokeThickness="1"
+                    IsVisible="{Binding IsWeatherReady}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="26" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="14">
+                        <Label
+                            Text="THE DETAILS"
+                            FontSize="11"
+                            FontAttributes="Bold"
+                            CharacterSpacing="2"
+                            TextColor="#E7EFFB" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="14">
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="WIND" FontSize="10" CharacterSpacing="1.5" TextColor="#D3DEEF" />
+                                <Label Text="{Binding WindText}" FontSize="17" FontAttributes="Bold" TextColor="White" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="3">
+                                <Label Text="HUMIDITY" FontSize="10" CharacterSpacing="1.5" TextColor="#D3DEEF" />
+                                <Label Text="{Binding HumidityText}" FontSize="17" FontAttributes="Bold" TextColor="White" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Row="1" Spacing="3">
+                                <Label Text="RAIN CHANCE" FontSize="10" CharacterSpacing="1.5" TextColor="#D3DEEF" />
+                                <Label Text="{Binding RainChanceText}" FontSize="17" FontAttributes="Bold" TextColor="White" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="3">
+                                <Label Text="UV INDEX" FontSize="10" CharacterSpacing="1.5" TextColor="#D3DEEF" />
+                                <Label Text="{Binding UvText}" FontSize="17" FontAttributes="Bold" TextColor="White" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    Padding="20"
+                    Background="{StaticResource GlassCardBrush}"
+                    Stroke="#70FFFFFF"
+                    StrokeThickness="1"
+                    IsVisible="{Binding IsWeatherReady}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="26" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="14">
+                        <Label
+                            Text="WHAT TO WEAR"
+                            FontSize="11"
+                            FontAttributes="Bold"
+                            CharacterSpacing="2"
+                            TextColor="#E7EFFB" />
+                        <Label
+                            Text="{Binding OutfitSummary}"
+                            FontSize="19"
+                            FontAttributes="Bold"
+                            TextColor="White"
+                            LineBreakMode="WordWrap" />
+                        <CollectionView
+                            ItemsSource="{Binding OutfitItems}"
+                            ItemsLayout="HorizontalList"
+                            HeightRequest="76"
+                            SelectionMode="None"
+                            HorizontalScrollBarVisibility="Never">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate>
+                                    <VerticalStackLayout WidthRequest="76" Spacing="5" HorizontalOptions="Center">
+                                        <Label
+                                            Text="{Binding Icon}"
+                                            FontSize="25"
+                                            HorizontalTextAlignment="Center"
+                                            TextColor="White" />
+                                        <Label
+                                            Text="{Binding Name}"
+                                            FontSize="10"
+                                            HorizontalTextAlignment="Center"
+                                            TextColor="#E6EDF8"
+                                            LineBreakMode="TailTruncation" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                        <BoxView HeightRequest="1" Color="#55FFFFFF" />
+                        <Label
+                            Text="{Binding TomorrowOutfit}"
+                            FontSize="13"
+                            TextColor="#EAF0F8" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsWeatherReady}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label
+                            Text="NEXT HOURS"
+                            FontSize="11"
+                            FontAttributes="Bold"
+                            CharacterSpacing="2"
+                            TextColor="White" />
+                        <Label
+                            Grid.Column="1"
+                            Text="Temperature · rain"
+                            FontSize="11"
+                            TextColor="#E6EDF8" />
+                    </Grid>
+                    <CollectionView
+                        ItemsSource="{Binding HourlyForecasts}"
+                        ItemsLayout="HorizontalList"
+                        HeightRequest="122"
+                        SelectionMode="None"
+                        HorizontalScrollBarVisibility="Never">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    WidthRequest="78"
+                                    Margin="0,0,9,0"
+                                    Padding="9"
+                                    Background="{StaticResource GlassCardBrush}"
+                                    Stroke="#55FFFFFF"
+                                    StrokeThickness="1">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="20" />
+                                    </Border.StrokeShape>
+                                    <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                                        <Label
+                                            Text="{Binding TimeLabel}"
+                                            FontSize="11"
+                                            TextColor="#E6EDF8"
+                                            HorizontalTextAlignment="Center" />
+                                        <Label
+                                            Text="{Binding Icon}"
+                                            FontSize="20"
+                                            HorizontalTextAlignment="Center" />
+                                        <Label
+                                            Text="{Binding TemperatureLabel}"
+                                            FontSize="16"
+                                            FontAttributes="Bold"
+                                            TextColor="White"
+                                            HorizontalTextAlignment="Center" />
+                                        <Label
+                                            Text="{Binding RainLabel}"
+                                            FontSize="10"
+                                            TextColor="#DDEAFF"
+                                            HorizontalTextAlignment="Center" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsWeatherReady}">
+                    <Label
+                        Text="COMING UP"
+                        FontSize="11"
+                        FontAttributes="Bold"
+                        CharacterSpacing="2"
+                        TextColor="White" />
+                    <CollectionView
+                        ItemsSource="{Binding DailyForecasts}"
+                        ItemsLayout="HorizontalList"
+                        HeightRequest="128"
+                        SelectionMode="None"
+                        HorizontalScrollBarVisibility="Never">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    WidthRequest="105"
+                                    Margin="0,0,9,0"
+                                    Padding="12,10"
+                                    Background="{StaticResource GlassCardBrush}"
+                                    Stroke="#55FFFFFF"
+                                    StrokeThickness="1">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="20" />
+                                    </Border.StrokeShape>
+                                    <VerticalStackLayout Spacing="5" HorizontalOptions="Center">
+                                        <Label
+                                            Text="{Binding DayLabel}"
+                                            FontSize="11"
+                                            TextColor="#E6EDF8"
+                                            HorizontalTextAlignment="Center" />
+                                        <Label
+                                            Text="{Binding Icon}"
+                                            FontSize="20"
+                                            HorizontalTextAlignment="Center" />
+                                        <Label
+                                            Text="{Binding HighLowLabel}"
+                                            FontSize="14"
+                                            FontAttributes="Bold"
+                                            TextColor="White"
+                                            HorizontalTextAlignment="Center" />
+                                        <Label
+                                            Text="{Binding Summary}"
+                                            FontSize="9"
+                                            TextColor="#DDEAFF"
+                                            HorizontalTextAlignment="Center"
+                                            LineBreakMode="TailTruncation" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+
+                <Border
+                    Padding="15"
+                    Background="#44FFFFFF"
+                    Stroke="#66FFFFFF"
+                    StrokeThickness="1"
+                    IsVisible="{Binding IsUsingCachedData}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="18" />
+                    </Border.StrokeShape>
+                    <Label
+                        Text="You're offline. Showing the last saved forecast."
+                        FontSize="13"
+                        TextColor="White" />
+                </Border>
+
+                <Border
+                    Padding="15"
+                    Background="#50A92929"
+                    Stroke="#80FFFFFF"
+                    StrokeThickness="1"
+                    IsVisible="{Binding HasError}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="18" />
+                    </Border.StrokeShape>
+                    <Label
+                        Text="{Binding ErrorMessage}"
+                        FontSize="13"
+                        TextColor="White" />
+                </Border>
+
+                <VerticalStackLayout
+                    Spacing="10"
+                    Padding="20"
+                    IsVisible="{Binding IsWeatherEmpty}"
+                    HorizontalOptions="Center">
+                    <ActivityIndicator
+                        IsRunning="{Binding IsLoading}"
+                        IsVisible="{Binding IsLoading}"
+                        Color="White" />
+                    <Label
+                        Text="Your sky is just a moment away."
+                        FontSize="14"
+                        TextColor="White"
+                        HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+
+                <Label
+                    Text="Weather data by Open-Meteo"
+                    FontSize="11"
+                    TextColor="#D0DBEE"
+                    HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
