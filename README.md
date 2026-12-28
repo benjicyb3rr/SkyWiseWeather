@@ -26,6 +26,12 @@ In VS Code, open this folder, select **Skywise Web** in Run and Debug, then pres
 
 No npm install, API key, Android/iOS workload, emulator, or signing certificate is needed. Browser geolocation works on localhost and HTTPS sites after permission is granted.
 
+## Publish with GitHub Pages
+
+The static website is published from `web/wwwroot` by `.github/workflows/deploy-pages.yml`. In the repository's **Settings → Pages**, choose **GitHub Actions** as the build and deployment source. Push to `main` to start deployment.
+
+After the first successful deployment, the site will be available at `https://benjicyb3rr.github.io/SkyWiseWeather/`.
+
 ## Web features
 
 - Responsive weather dashboard that reflows for narrow screens.
